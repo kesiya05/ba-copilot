@@ -1,7 +1,8 @@
 """Quality checks that run on every spec, whichever engine produced it."""
 import re
 
-from .models import Issue, Spec
+from .demo import ACTION, DECIDED, turns
+from .models import Action, Issue, Spec
 
 VAGUE = ["fast", "quick", "quickly", "easy", "user-friendly", "simple", "modern",
          "soon", "some", "various", "etc", "as needed", "seamless", "intuitive"]
@@ -19,10 +20,35 @@ def keywords(text: str) -> set[str]:
             if w not in STOP and not w.isdigit()}
 
 
+def tidy(spec: Spec, transcript: str) -> None:
+    """Small models often list decisions and tasks as requirements. Move them."""
+    speakers = {normalise(s): who for who, s in turns(transcript)}
+    kept = []
+    for r in spec.requirements:
+        task = ACTION.match(r.text.strip())
+        if DECIDED.search(r.text):
+            if normalise(r.text) not in map(normalise, spec.decisions):
+                spec.decisions.append(r.text)
+        elif task:
+            who = task.group(1)
+            if who == "I":
+                who = speakers.get(normalise(r.text)) or "Unassigned"
+            what = task.group(2).rstrip(".")
+            if not any(normalise(what) in normalise(a.task) for a in spec.actions):
+                spec.actions.append(Action(task=what, owner=who, due=task.group(3) or ""))
+        else:
+            kept.append(r)
+            continue
+        spec.stories = [s for s in spec.stories
+                        if s.requirement_id not in [key for key in (r.id, r.text) if key]]
+    spec.requirements = kept
+
+
 def run_checks(spec: Spec, transcript: str) -> Spec:
     """Number requirements, then flag vague, conflicting and unsupported ones."""
     source = normalise(transcript)
     spec.issues = []
+    tidy(spec, transcript)
     for i, r in enumerate(spec.requirements, 1):
         old = r.id or r.text
         r.id = f"R{i}"
@@ -30,6 +56,8 @@ def run_checks(spec: Spec, transcript: str) -> Spec:
             if story.requirement_id == old:
                 story.requirement_id = r.id
         # Guard against invented requirements: the quote must really be there.
+        if not r.quote and normalise(r.text) in source:
+            r.quote = r.text
         r.grounded = bool(r.quote) and normalise(r.quote) in source
         if not r.grounded:
             spec.issues.append(Issue(kind="unsupported", refs=[r.id],
