@@ -1,0 +1,7 @@
+Olga: Customers must start a return without calling support.
+Sam: The label should be generated as a PDF.
+Olga: Refunds have to be issued within 14 days.
+Sam: We agreed that gift cards are not refundable.
+Olga: Sam will test the courier API by Thursday.
+Sam: A concern is fraud from repeated returns.
+Olga: The dashboard should show return reasons.

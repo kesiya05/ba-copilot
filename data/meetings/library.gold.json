@@ -1,0 +1,8 @@
+{
+  "requirements": [
+    "search the catalogue",
+    "book is available",
+    "reserve a book",
+    "edit book details"
+  ]
+}

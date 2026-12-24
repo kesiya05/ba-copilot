@@ -1,0 +1,10 @@
+Maya: We need to cut the phone calls. Patients must book an appointment online.
+Tom: Patients must receive a confirmation email after booking.
+Lina: The booking page should be fast on a phone.
+Tom: Reminders must be sent 24 hours before the appointment.
+Maya: Reminders must be sent 48 hours before the appointment.
+Lina: We decided to launch with one clinic first.
+Tom: I will draft the booking screens by Friday.
+Maya: I am worried about GDPR, patient data must be encrypted.
+Lina: Maya will check the privacy rules by Monday.
+Tom: Staff could export the daily schedule as a file.

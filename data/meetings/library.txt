@@ -1,0 +1,7 @@
+Ana: Students must search the catalogue from their phones.
+Ben: The system should show if a book is available.
+Ana: Students could reserve a book for three days.
+Ben: We agreed to skip e-books in the first version.
+Ana: Ben will ask IT about the old database by Tuesday.
+Ben: The risk is that the old records are incomplete.
+Ana: Librarians must be able to edit book details.

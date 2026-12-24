@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BA Copilot</title>
+<style>
+:root{--bg:#f6f5fb;--card:#fff;--ink:#17162a;--soft:#66647d;--line:#e6e4f0;--brand:#5b45e0;--tint:#efecff;
+--ok:#0f766e;--warn:#a1560a;--bad:#b4234d}
+@media(prefers-color-scheme:dark){:root{--bg:#0f0e18;--card:#191827;--ink:#eeecfa;--soft:#a5a2c0;--line:#2c2a40;--brand:#9d8cff;--tint:#26223f;--ok:#4fd1c5;--warn:#f0b35a;--bad:#ff7a9c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,-apple-system,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 28px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
+.logo i{width:30px;height:30px;border-radius:9px;background:var(--brand);display:grid;place-items:center;color:#fff;font-style:normal}
+.pill{border-radius:99px;background:var(--tint);color:var(--brand);padding:4px 12px;font-size:12px;font-weight:600}
+main{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:20px;padding:0 28px 32px;max-width:1280px;margin:auto}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);padding:0 14px 24px}header{padding:14px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 6px 24px rgba(30,20,80,.05)}
+aside{display:flex;flex-direction:column;gap:16px}
+h1{font-size:28px;line-height:1.2;margin:0 0 4px}h2{font-size:14px;margin:0 0 10px}
+p{margin:0}.soft{color:var(--soft)}
+input,textarea{width:100%;font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+textarea{min-height:190px;resize:vertical}
+input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+button,.btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 16px;background:var(--brand);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+button.ghost,.btn.ghost{background:var(--tint);color:var(--brand)}
+button:disabled{opacity:.6}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+#history button{display:block;width:100%;text-align:left;background:transparent;color:var(--ink);font-weight:500;padding:7px 8px}
+#history button:hover{background:var(--tint)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+@media(max-width:560px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font-size:26px;color:var(--brand)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{background:transparent;color:var(--soft)}
+.tabs button[aria-selected=true]{background:var(--tint);color:var(--brand)}
+.item{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.meta{display:flex;gap:6px;align-items:center;margin-bottom:4px;flex-wrap:wrap;font-size:12px;font-weight:700}
+.tag{border-radius:6px;padding:1px 8px;background:var(--tint);color:var(--brand)}
+.must,.conflict,.unsupported{color:var(--bad)}.should,.vague{color:var(--warn)}.could{color:var(--ok)}
+blockquote{margin:6px 0 0;color:var(--soft);font-size:13px;font-style:italic}
+.empty{text-align:center;padding:60px 20px}
+#error{color:var(--bad);margin-top:8px}
+pre{white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;margin:6px 0 0}
+</style>
+</head>
+<body>
+<header><div class="logo"><i>✓</i>BA Copilot</div><span class="pill" id="engine">loading</span></header>
+<main>
+<aside>
+  <form class="card" id="form">
+    <h2>New meeting</h2>
+    <input id="title" name="title" placeholder="Meeting title" aria-label="Meeting title">
+    <textarea id="transcript" name="transcript" placeholder="Paste a transcript. One line per speaker, e.g. Maya: Patients must book online." aria-label="Transcript"></textarea>
+    <input type="file" id="audio" name="audio" accept="audio/*" aria-label="Or upload audio">
+    <div class="row"><button id="go">Create spec</button><button type="button" class="ghost" id="sample">Load example</button></div>
+    <p id="error" role="alert"></p>
+  </form>
+  <form class="card" id="askForm">
+    <h2>Ask your meetings</h2>
+    <input id="q" placeholder="When are reminders sent?" aria-label="Question">
+    <button class="ghost">Ask</button>
+    <div id="answer"></div>
+  </form>
+  <div class="card"><h2>History</h2><div id="history" class="soft">Nothing yet</div></div>
+</aside>
+<section id="out">
+  <div class="card empty"><h1>From meeting talk to a clear spec</h1>
+  <p class="soft">Paste a transcript or upload audio. You get requirements, user stories, actions, risks and open questions.</p></div>
+</section>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
+let current,tab='Requirements';
+async function api(url,opt){const r=await fetch(url,opt);const d=await r.json();if(!r.ok)throw new Error(typeof d.detail==='string'?d.detail:'Request failed');return d}
+function item(metas,text,extra){const c=el('div','item');const m=el('div','meta');metas.forEach(([t,k])=>m.append(el('span',k,t)));if(metas.length)c.append(m);c.append(el('p','',text));if(extra)c.append(extra);return c}
+const views={
+ 'Requirements':s=>s.requirements.map(r=>item([[r.id,'tag'],[r.priority.toUpperCase(),r.priority],[r.type,'soft']],r.text,r.quote!==r.text?el('blockquote','',r.quote):null)),
+ 'User stories':s=>s.stories.map(x=>{const ul=el('ul','soft');x.criteria.forEach(c=>ul.append(el('li','',c)));return item([[x.requirement_id,'tag']],x.story,ul)}),
+ 'Actions':s=>s.actions.map(a=>item([[a.owner,'tag'],[a.due,'soft']],a.task)),
+ 'Decisions & risks':s=>[...s.decisions.map(d=>item([['DECISION','could']],d)),...s.risks.map(d=>item([['RISK','should']],d))],
+ 'Open questions':s=>s.issues.map(i=>item([[i.kind.toUpperCase(),i.kind],[i.refs.join(' + '),'tag']],i.detail))
+};
+function render(){
+  const s=current.spec,out=$('#out');out.replaceChildren();
+  const head=el('div','row');head.style.justifyContent='space-between';
+  const t=el('div');t.append(el('h1','',current.title),el('p','soft',s.summary));
+  const dl=el('a','btn ghost','Download .md');dl.style.alignSelf='flex-start';dl.href=`/api/meetings/${current.id}/export.md`;head.append(t,dl);
+  const stats=el('div','stats');
+  [['Requirements',s.requirements.length],['User stories',s.stories.length],['Actions',s.actions.length],['Open questions',s.issues.length]].forEach(([l,n])=>{const c=el('div','stat');c.append(el('b','',n),el('span','soft',l));stats.append(c)});
+  const tabs=el('div','tabs');tabs.setAttribute('role','tablist');
+  Object.keys(views).forEach(n=>{const b=el('button','',n);b.setAttribute('role','tab');b.setAttribute('aria-selected',n===tab);b.onclick=()=>{tab=n;render()};tabs.append(b)});
+  const list=views[tab](s);
+  out.append(head,stats,tabs,...(list.length?list:[el('div','card soft','Nothing found for this tab.')]));
+}
+async function history(){const h=await api('/api/meetings');const box=$('#history');if(!h.length)return;box.replaceChildren(...h.map(m=>{const b=el('button','',m.title);b.onclick=async()=>{current=await api('/api/meetings/'+m.id);render()};return b}))}
+$('#form').onsubmit=async e=>{e.preventDefault();$('#error').textContent='';$('#go').disabled=true;$('#go').textContent='Working...';
+  try{const data=new FormData(e.target);if(!data.get('title'))data.set('title','Untitled meeting');current=await api('/api/meetings',{method:'POST',body:data});tab='Requirements';render();history()}
+  catch(x){$('#error').textContent=x.message}finally{$('#go').disabled=false;$('#go').textContent='Create spec'}};
+$('#sample').onclick=async()=>{const s=await api('/api/sample');$('#title').value=s.title;$('#transcript').value=s.transcript};
+$('#askForm').onsubmit=async e=>{e.preventDefault();const box=$('#answer');box.textContent='Searching...';
+  try{const d=await api('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:$('#q').value})});
+    box.replaceChildren(el('p','',d.answer),...d.sources.map((s,i)=>{const c=el('div','item');c.append(el('div','meta tag',`[${i+1}] ${s.title}`),el('pre','',s.text));return c}))}
+  catch(x){box.textContent=x.message}};
+api('/api/info').then(i=>$('#engine').textContent=i.model==='demo'?'Demo mode · rules, not AI':i.model);
+history();
+</script>
+</body>
+</html>

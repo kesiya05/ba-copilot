@@ -1,0 +1,6 @@
+Ida: Visitors must buy a ticket with a card.
+Noah: Tickets must include a QR code.
+Ida: The entrance scanner should work without internet.
+Noah: Organisers could offer student discounts.
+Ida: The risk is long queues if scanning is slow.
+Noah: I will ask two venues about wifi by Friday.

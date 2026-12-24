@@ -1,0 +1,6 @@
+Zoe: Riders need to see the next bus in real time.
+Max: The app should support Latvian and English language.
+Zoe: Riders could save favourite stops.
+Max: We agreed to use the city's open data.
+Zoe: Max will check the data licence by Wednesday.
+Max: The app must load within 3 seconds.
